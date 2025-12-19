@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Manajemen Mahasiswa</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+
+<style>
+body{margin:0;font-family:Poppins;background:#3e2c23}
+.header{background:#e6c3a5;padding:40px;border-radius:0 0 60px 60px}
+.container{background:#f6e2d3;margin-top:-40px;padding:40px;border-radius:60px 60px 0 0}
+.card{background:#fff;padding:25px;border-radius:20px;margin-bottom:30px}
+input,select,button{padding:10px;border-radius:12px;border:1px solid #ccc;margin:5px}
+button{background:#3e2c23;color:#fff;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+th{background:#3e2c23;color:#fff;padding:10px}
+td{padding:8px;text-align:center}
+tr:hover{background:#f3d5c0}
+a{color:#b44b3a;font-weight:600;cursor:pointer}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<h2>☕ Manajemen Data Mahasiswa</h2>
+</div>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+<h3>➕ Tambah / Edit Mahasiswa</h3>
+<input id="nim" placeholder="NIM (8 digit)">
+<input id="nama" placeholder="Nama">
+<input id="prodi" placeholder="Prodi">
+<input id="semester" type="number" placeholder="Semester">
+<input id="ipk" type="number" step="0.01" placeholder="IPK">
+<button id="btn" onclick="simpan()">Tambah</button>
+</div>
+
+<!-- SORT -->
+<div class="card">
+<h3>🔽 Sorting</h3>
+<select id="key">
+<option value="nim">NIM</option>
+<option value="nama">Nama</option>
+<option value="semester">Semester</option>
+<option value="ipk">IPK</option>
+</select>
+
+<select id="algo">
+<option value="bubble">Bubble Sort</option>
+<option value="selection">Selection Sort</option>
+<option value="insertion">Insertion Sort</option>
+<option value="merge">Merge Sort</option>
+</select>
+
+<button onclick="sortData()">Sort</button>
+</div>
+
+<!-- TABLE + SEARCH -->
+<div class="card">
+<h3>📋 Data Mahasiswa</h3>
+<input id="search" placeholder="Cari NIM / Nama / Prodi" onkeyup="cari()">
+
+<table>
+<thead>
+<tr>
+<th>NIM</th><th>Nama</th><th>Prodi</th>
+<th>Semester</th><th>IPK</th><th>Aksi</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+// ================= DATA =================
+let students = JSON.parse(localStorage.getItem("students")) || [
+ {nim:"24101140",nama:"ABDULLAH IRFAN BUDIONO",prodi:"TI",semester:3,ipk:3.40},
+ {nim:"24101141",nama:"AFIFAH HADI LESTARI",prodi:"TI",semester:3,ipk:3.70},
+ {nim:"24101142",nama:"AGITSNA NAURA AZQIA",prodi:"SI",semester:2,ipk:3.60},
+ {nim:"24101143",nama:"IKA AULIYA RUSYADAH",prodi:"TI",semester:3,ipk:3.95}
+];
+
+let editNIM = null;
+
+// ================= RENDER =================
+function render(data = students){
+ localStorage.setItem("students", JSON.stringify(students));
+ let html="";
+ data.forEach(s=>{
+  html+=`
+  <tr>
+   <td>${s.nim}</td>
+   <td>${s.nama}</td>
+   <td>${s.prodi}</td>
+   <td>${s.semester}</td>
+   <td>${s.ipk}</td>
+   <td>
+    <a onclick="edit('${s.nim}')">Edit</a> |
+    <a onclick="hapus('${s.nim}')">Hapus</a>
+   </td>
+  </tr>`;
+ });
+ tbody.innerHTML = html;
+}
+
+// ================= CRUD + VALIDASI =================
+function simpan(){
+
+ // CEK WAJIB ISI
+ if(
+  nim.value.trim()==="" ||
+  nama.value.trim()==="" ||
+  prodi.value.trim()==="" ||
+  semester.value.trim()==="" ||
+  ipk.value.trim()===""
+ ){
+  alert("❌ Semua field wajib diisi!");
+  return;
+ }
+
+ // VALIDASI NIM
+ if(!/^\d{8}$/.test(nim.value)){
+  alert("❌ NIM harus 8 digit angka!");
+  return;
+ }
+
+ // VALIDASI NAMA & PRODI (HURUF SAJA)
+ if(!/^[A-Za-z\s]+$/.test(nama.value)){
+  alert("❌ Nama hanya boleh huruf!");
+  return;
+ }
+
+ if(!/^[A-Za-z\s]+$/.test(prodi.value)){
+  alert("❌ Prodi hanya boleh huruf!");
+  return;
+ }
+
+ // VALIDASI SEMESTER
+ if(semester.value < 1){
+  alert("❌ Semester minimal 1");
+  return;
+ }
+
+ // VALIDASI IPK
+ if(ipk.value < 0 || ipk.value > 4){
+  alert("❌ IPK harus antara 0.00 - 4.00");
+  return;
+ }
+
+ let data={
+  nim:nim.value,
+  nama:nama.value,
+  prodi:prodi.value,
+  semester:Number(semester.value),
+  ipk:Number(ipk.value)
+ };
+
+ if(editNIM){
+  let i = students.findIndex(s=>s.nim===editNIM);
+  students[i] = data;
+  editNIM = null;
+  btn.innerText = "Tambah";
+ } else {
+  if(students.some(s=>s.nim===data.nim)){
+   alert("❌ NIM sudah ada!");
+   return;
+  }
+  students.push(data);
+ }
+
+ nim.value=nama.value=prodi.value=semester.value=ipk.value="";
+ render();
+}
+
+function edit(n){
+ let s = students.find(m=>m.nim===n);
+ nim.value=s.nim;
+ nama.value=s.nama;
+ prodi.value=s.prodi;
+ semester.value=s.semester;
+ ipk.value=s.ipk;
+ editNIM=n;
+ btn.innerText="Update";
+}
+
+function hapus(n){
+ if(confirm("Yakin hapus data ini?")){
+  students = students.filter(s=>s.nim!==n);
+  render();
+ }
+}
+
+// ================= SEARCH =================
+function cari(){
+ let key = search.value.toLowerCase();
+ let hasil = students.filter(s =>
+  s.nim.includes(key) ||
+  s.nama.toLowerCase().includes(key) ||
+  s.prodi.toLowerCase().includes(key)
+ );
+ render(hasil);
+}
+
+// ================= SORT =================
+function sortData(){
+ let key=document.getElementById("key").value;
+ let algo=document.getElementById("algo").value;
+
+ if(algo==="bubble"){
+  for(let i=0;i<students.length;i++)
+   for(let j=0;j<students.length-i-1;j++)
+    if(students[j][key]>students[j+1][key])
+     [students[j],students[j+1]]=[students[j+1],students[j]];
+ }
+
+ if(algo==="selection"){
+  for(let i=0;i<students.length;i++){
+   let min=i;
+   for(let j=i+1;j<students.length;j++)
+    if(students[j][key]<students[min][key]) min=j;
+   [students[i],students[min]]=[students[min],students[i]];
+  }
+ }
+
+ if(algo==="insertion"){
+  for(let i=1;i<students.length;i++){
+   let temp=students[i],j=i-1;
+   while(j>=0 && students[j][key]>temp[key]){
+    students[j+1]=students[j]; j--;
+   }
+   students[j+1]=temp;
+  }
+ }
+
+ if(algo==="merge"){
+  students = mergeSort(students,key);
+ }
+
+ render();
+}
+
+function mergeSort(arr,key){
+ if(arr.length<=1) return arr;
+ let mid=Math.floor(arr.length/2);
+ let left=mergeSort(arr.slice(0,mid),key);
+ let right=mergeSort(arr.slice(mid),key);
+ return merge(left,right,key);
+}
+
+function merge(l,r,key){
+ let res=[];
+ while(l.length && r.length)
+  res.push(l[0][key]<=r[0][key]?l.shift():r.shift());
+ return [...res,...l,...r];
+}
+
+render();
+</script>
+
+</body>
+</html>
